@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>你的情绪有地方安放 · 情绪缓解方式数据观察</title>
+<script src="https://fastly.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
+<style>
+  :root{
+    --purple:#7A6B99;
+    --purple-deep:#4B3F66;
+    --purple-light:#B8A9D6;
+    --purple-bg:#E8E5EF;
+    --purple-bg-soft:#F2EFF6;
+    --mint:#9DB8A5;
+    --ink:#3A3348;
+    --ink-sub:#6E6582;
+    --line:#D9D3E4;
+    --warn:#A98FA6;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    background:var(--purple-bg-soft);
+    color:var(--ink);
+    line-height:1.7;
+    max-width:480px;margin:0 auto;overflow-x:hidden;
+    min-height:100vh;
+  }
+
+  /* ===== 顶部导航 ===== */
+  .topnav{
+    position:sticky;top:0;z-index:50;
+    display:flex;justify-content:space-between;align-items:center;
+    padding:12px 18px;
+    background:rgba(242,239,246,.92);backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav-btn{
+    border:1px solid var(--purple-light);background:#fff;color:var(--purple-deep);
+    border-radius:20px;padding:7px 14px;font-size:13px;cursor:pointer;font-family:inherit;
+  }
+  .nav-btn:disabled{opacity:.35;cursor:not-allowed;}
+  .nav-btn.music-on{background:var(--purple);color:#fff;border-color:var(--purple);}
+  #pageIndicator{font-size:13px;color:var(--ink-sub);letter-spacing:1px;}
+
+  /* ===== 分页容器 ===== */
+  .page{display:none;min-height:calc(100vh - 120px);padding:26px 22px 40px;}
+  .page.active{display:block;animation:fadeIn .35s ease;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+  .pager{margin-top:30px;display:flex;justify-content:center;}
+  .next-btn{
+    border:none;background:var(--purple);color:#fff;font-size:15px;letter-spacing:1px;
+    padding:13px 36px;border-radius:30px;cursor:pointer;font-family:inherit;
+    box-shadow:0 6px 16px rgba(122,107,153,.28);
+  }
+
+  /* ===== 封面 ===== */
+  .cover{
+    position:relative;min-height:calc(100vh - 120px);
+    background:linear-gradient(160deg,#8E7FA8 0%,#7A6B99 45%,#5E5180 100%);
+    color:#F4F1F9;overflow:hidden;border-radius:24px;
+    display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;
+    padding:40px 26px;
+  }
+  .cloud{
+    position:absolute;z-index:1;
+    background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.18);
+    border-radius:40px;padding:9px 16px;font-size:13px;color:#EDE7F6;
+    cursor:pointer;user-select:none;touch-action:none;white-space:nowrap;
+    backdrop-filter:blur(4px);transition:opacity .6s,transform .6s;
+  }
+  .cloud.dismiss{opacity:0;transform:translateY(-40px) scale(.8);}
+  .cover-inner{position:relative;z-index:2;max-width:340px;}
+  .cover-tag{font-size:12px;letter-spacing:3px;opacity:.85;margin-bottom:18px;}
+  .cover h1{font-size:32px;font-weight:700;line-height:1.4;letter-spacing:1px;}
+  .cover-sub{margin-top:20px;font-size:14px;opacity:.9;}
+  .cover-tip{margin-top:16px;font-size:12px;opacity:.7;}
+  .cover-credits{margin-top:22px;font-size:13px;line-height:2;opacity:.85;}
+  .cover-credits p{margin:0;}
+
+  /* ===== 通用区块 ===== */
+  .sec-label{
+    display:inline-block;font-size:12px;letter-spacing:2px;color:var(--purple);
+    background:var(--purple-bg);border-radius:20px;padding:4px 14px;margin-bottom:14px;
+  }
+  h2{font-size:21px;font-weight:700;color:var(--purple-deep);line-height:1.4;margin-bottom:10px;}
+  .sec-desc{font-size:14px;color:var(--ink-sub);margin-bottom:22px;}
+
+  .stat-hero{background:var(--purple-bg);border-radius:22px;padding:30px 24px;text-align:center;}
+  .stat-hero .num{font-size:46px;font-weight:700;color:var(--purple-deep);}
+  .stat-hero .num small{font-size:20px;}
+  .stat-hero .cap{font-size:14px;color:var(--ink-sub);margin-top:6px;}
+  .stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:16px;}
+  .stat-cell{background:#fff;border-radius:16px;padding:16px 14px;}
+  .stat-cell .n{font-size:21px;font-weight:700;color:var(--purple);}
+  .stat-cell .t{font-size:12px;color:var(--ink-sub);margin-top:2px;}
+
+  .card{
+    background:#fff;border-radius:22px;padding:22px 18px 16px;
+    box-shadow:0 6px 20px rgba(122,107,153,.10);margin-bottom:18px;
+  }
+  .card h3{font-size:16px;font-weight:500;color:var(--purple-deep);margin-bottom:4px;}
+  .card .note{font-size:12px;color:var(--ink-sub);margin-bottom:10px;}
+  .chart{width:100%;height:300px;}
+  .chart-sm{width:100%;height:230px;}
+
+  .insight{margin-top:12px;background:var(--purple-bg-soft);border-radius:14px;padding:14px 16px;font-size:13px;color:var(--ink-sub);}
+  .insight summary{cursor:pointer;color:var(--purple-deep);font-weight:500;list-style:none;display:flex;justify-content:space-between;align-items:center;}
+  .insight summary::after{content:"展开解读";font-size:12px;color:var(--purple);}
+  .insight[open] summary::after{content:"收起";}
+  .insight p{margin-top:10px;}
+
+  /* ===== 投票互动 ===== */
+  .poll-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;}
+  .poll-item{
+    background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:16px 14px;
+    cursor:pointer;text-align:center;transition:all .2s;
+  }
+  .poll-item.sel{border-color:var(--purple);background:var(--purple-bg-soft);}
+  .poll-item .emoji{font-size:24px;}
+  .poll-item .p-name{font-size:14px;color:var(--ink);margin-top:6px;}
+  .poll-item .p-pct{font-size:12px;color:var(--purple);margin-top:2px;}
+  .energy-wrap{margin-top:22px;background:#fff;border-radius:18px;padding:18px 16px;}
+  .energy-wrap .e-title{font-size:13px;color:var(--ink-sub);margin-bottom:10px;}
+  .energy-bar{height:16px;border-radius:10px;background:var(--purple-bg);overflow:hidden;}
+  .energy-fill{height:100%;width:0;border-radius:10px;background:linear-gradient(90deg,var(--purple-light),var(--purple));transition:width .6s ease;}
+  .energy-tip{margin-top:12px;font-size:13px;color:var(--purple-deep);min-height:40px;}
+
+  /* ===== 专属卡片 ===== */
+  .result-card{
+    background:linear-gradient(160deg,#8E7FA8,#5E5180);border-radius:24px;
+    padding:34px 26px;color:#F4F1F9;text-align:center;
+  }
+  .result-card .rc-tag{font-size:12px;letter-spacing:3px;opacity:.8;}
+  .result-card h3{font-size:22px;margin:14px 0 10px;}
+  .result-card .rc-list{font-size:15px;margin:14px 0;line-height:2;}
+  .result-card .rc-advice{font-size:13px;background:rgba(255,255,255,.14);border-radius:14px;padding:14px;margin-top:10px;}
+
+  /* ===== 呼吸 ===== */
+  .breath-box{background:linear-gradient(160deg,#F2EFF6,#E8E5EF);border-radius:24px;padding:36px 22px;text-align:center;}
+  .breath-circle{
+    width:170px;height:170px;margin:0 auto;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#B8A9D6,#7A6B99);
+    display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;letter-spacing:2px;
+    transition:transform 4s ease-in-out;
+  }
+  .breath-circle.in{transform:scale(1.15);}
+  .breath-circle.out{transform:scale(0.85);}
+  .breath-tip{font-size:13px;color:var(--ink-sub);margin-top:18px;}
+  .breath-btn{margin-top:20px;border:none;background:var(--purple);color:#fff;padding:12px 30px;border-radius:30px;font-size:15px;letter-spacing:1px;cursor:pointer;font-family:inherit;}
+  .breath-btn.off{background:var(--purple-light);}
+
+  /* ===== 结尾 ===== */
+  .ending{background:var(--purple-deep);color:#EDE7F6;border-radius:24px;padding:30px 24px;}
+  .ending h3{font-size:18px;margin-bottom:12px;}
+  .ending p{font-size:14px;opacity:.9;}
+  .ending .hotline{margin-top:16px;font-size:15px;font-weight:500;color:#fff;}
+  .source{margin-top:26px;font-size:11px;color:var(--ink-sub);line-height:1.8;border-top:1px dashed var(--line);padding-top:18px;}
+  .source p{margin-bottom:6px;}
+</style>
+</head>
+<body>
+
+<!-- 顶部导航 -->
+<nav class="topnav">
+  <button id="prevBtn" class="nav-btn" disabled>← 上一页</button>
+  <span id="pageIndicator">1 / 10</span>
+  <button id="musicBtn" class="nav-btn">♪ 音乐关</button>
+</nav>
+<audio id="bgm" loop preload="auto" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/R06PbWioYomQbWxiYplcy3nEnXe">
+
+<!-- ===== 第 1 页：封面 ===== -->
+<section class="page active" id="page-cover">
+  <div class="cover">
+    <div class="cloud" style="left:6%;top:10%;">焦虑</div>
+    <div class="cloud" style="right:8%;top:16%;">疲惫</div>
+    <div class="cloud" style="left:10%;bottom:18%;">内耗</div>
+    <div class="cloud" style="right:6%;bottom:12%;">迷茫</div>
+    <div class="cloud" style="left:38%;bottom:6%;">压力</div>
+    <div class="cover-inner">
+      <div class="cover-tag">情绪缓解方式 · 数据观察</div>
+      <h1>你的情绪<br>有地方安放</h1>
+      <p class="cover-sub">当下青年面临学业、就业、人际等多重压力，情绪调节已成为社会心理健康领域关注的重点。本 H5 基于公开权威调研，看看大家都在用什么方式缓解情绪。</p>
+      <p class="cover-tip">小互动：长按情绪气泡，让它慢慢消散</p>
+      <div class="cover-credits">
+        <p>H5制作：曹志丹</p>
+        <p>数据分析：马雨嫣 朱晓菲</p>
+        <p>数据查找：娜菲斯 热西代</p>
+      </div>
+    </div>
+  </div>
+  <div class="pager"><button class="next-btn" data-next>开始浏览</button></div>
+</section>
+
+<!-- ===== 第 2 页：概览 ===== -->
+<section class="page" id="page-overview">
+  <span class="sec-label">01 总体情况</span>
+  <h2>大多数人会主动为情绪找出口</h2>
+  <p class="sec-desc">数据来自中国青年报社社会调查中心 2026 年对 1334 名青年的问卷调查。</p>
+  <div class="stat-hero">
+    <div class="num"><span id="heroNum">0</span><small>%</small></div>
+    <div class="cap">受访青年压力大时会主动做活动舒缓情绪</div>
+    <div class="stat-grid">
+      <div class="stat-cell"><div class="n">93.8%</div><div class="t">在校学生主动舒缓比例</div></div>
+      <div class="stat-cell"><div class="n">88.6%</div><div class="t">女性受访者</div></div>
+      <div class="stat-cell"><div class="n">86.6%</div><div class="t">男性受访者</div></div>
+      <div class="stat-cell"><div class="n">92.6% / 89.8%</div><div class="t">85 后 / 90 后</div></div>
+    </div>
+  </div>
+  <div class="pager"><button class="next-btn" data-next>下一页 →</button></div>
+</section>
+
+<!-- ===== 第 3 页：投票互动 ===== -->
+<section class="page" id="page-poll">
+  <span class="sec-label">02 先聊聊你自己</span>
+  <h2>压力大时，你通常怎么缓解？</h2>
+  <p class="sec-desc">可多选。选完后看看和你选择相同方式的受访青年有多少。</p>
+  <div class="poll-grid" id="pollGrid"></div>
+  <div class="energy-wrap">
+    <div class="e-title">你的情绪能量条</div>
+    <div class="energy-bar"><div class="energy-fill" id="energyFill"></div></div>
+    <div class="energy-tip" id="energyTip">选择上方方式后，这里会出现对应的解读。</div>
+  </div>
+  <div class="pager"><button class="next-btn" data-next>看看大家的选择 →</button></div>
+</section>
+
+<!-- ===== 第 4 页：方式排行图 ===== -->
+<section class="page" id="page-chartWay">
+  <span class="sec-label">03 大家怎么解压</span>
+  <h2>受访青年最常用的情绪缓解方式</h2>
+  <p class="sec-desc">同一调查中，青年可多选自己采用的舒缓活动，按选择比例排序。</p>
+  <div class="card">
+    <h3>2026 受访青年解压方式排行</h3>
+    <div class="note">单位：选择该方式的受访青年占比（%）</div>
+    <div id="chartWay" class="chart"></div>
+    <details class="insight">
+      <summary>数据解读</summary>
+      <p>文旅出行、运动健身位列前两位，户外活动是青年首选的情绪出口；实物消费、社交陪伴紧随其后；独处冥想、阅读等向内调节方式占比相对靠后。</p>
+    </details>
+  </div>
+  <div class="pager"><button class="next-btn" data-next>下一页 →</button></div>
+</section>
+
+<!-- ===== 第 5 页：倾诉对象 ===== -->
+<section class="page" id="page-talk">
+  <span class="sec-label">04 向谁倾诉</span>
+  <h2>情绪说给同龄人听，专业渠道使用率偏低</h2>
+  <p class="sec-desc">两组调查分别覆盖全体受访者与大学生群体，口径不同，仅作趋势参照。</p>
+  <div class="card">
+    <h3>全体受访者 · 倾诉对象</h3>
+    <div class="note">中青报社会调查中心，2023 年，2001 名受访者</div>
+    <div id="chartTalk1" class="chart-sm"></div>
+  </div>
+  <div class="card">
+    <h3>大学生 · 倾诉对象</h3>
+    <div class="note">中青校媒，2023 年，2591 名大学生</div>
+    <div id="chartTalk2" class="chart-sm"></div>
+  </div>
+  <div class="card">
+    <h3>地方参考：江苏受访青年学生的情绪处理方式</h3>
+    <div class="note">江苏共青团，2025 年，区域样本，不外推全国</div>
+    <div id="chartTalk3" class="chart-sm"></div>
+    <details class="insight">
+      <summary>数据解读</summary>
+      <p>无论哪组样本，同龄人（朋友、同学）都是首选倾诉对象；向父母、老师、心理医生求助的比例明显偏低。多数人习惯自我疏导或向同伴开口，专业心理服务的主动使用率仍然有限。</p>
+    </details>
+  </div>
+  <div class="pager"><button class="next-btn" data-next>下一页 →</button></div>
+</section>
+
+<!-- ===== 第 6 页：短视频风险 ===== -->
+<section class="page" id="page-video">
+  <span class="sec-label">05 需要留意</span>
+  <h2>长时间刷短视频，情绪风险随之上升</h2>
+  <p class="sec-desc">来自中国科学院心理研究所《中国国民心理健康发展报告（2023–2024）》，总样本逾 17 万。</p>
+  <div class="card">
+    <h3>日均短视频超 4 小时群体的抑郁风险比例</h3>
+    <div class="note">单位：抑郁高风险检出比例（%）；量表检出 ≠ 临床确诊抑郁症</div>
+    <div id="chartVideo" class="chart"></div>
+    <details class="insight">
+      <summary>数据解读</summary>
+      <p>短视频是常见的线上解压方式，但报告提示：长时间刷视频与更高的情绪风险存在相关性，存在"越刷越烦躁"的隐患。相关性不等于因果关系，规律运动、亲近自然等方式被报告视为更积极的情绪保护因素。</p>
+    </details>
+  </div>
+  <div class="pager"><button class="next-btn" data-next>下一页 →</button></div>
+</section>
+
+<!-- ===== 第 7 页：考量因素 ===== -->
+<section class="page" id="page-reason">
+  <span class="sec-label">06 选择依据</span>
+  <h2>大家挑解压方式时最看重什么</h2>
+  <p class="sec-desc">同样来自 2026 年 1334 名青年问卷，可多选。</p>
+  <div class="card">
+    <h3>选择解压方式的考量因素</h3>
+    <div class="note">单位：选择该因素的受访青年占比（%）</div>
+    <div id="chartReason" class="chart"></div>
+  </div>
+  <div class="pager"><button class="next-btn" data-next>生成我的解压卡片 →</button></div>
+</section>
+
+<!-- ===== 第 8 页：专属卡片 ===== -->
+<section class="page" id="page-result">
+  <span class="sec-label">07 你的解压画像</span>
+  <h2>一张属于你的情绪小卡片</h2>
+  <p class="sec-desc">根据你前面的选择生成。</p>
+  <div class="result-card" id="resultCard">
+    <div class="rc-tag">MY EMOTION CARD</div>
+    <h3>你的解压偏好</h3>
+    <div class="rc-list" id="rcList">还没有选择方式</div>
+    <div class="rc-advice" id="rcAdvice">回到上一页选择你常用的解压方式，再回来查看专属建议。</div>
+  </div>
+  <div class="pager"><button class="next-btn" data-next>先深呼吸一下 →</button></div>
+</section>
+
+<!-- ===== 第 9 页：呼吸 ===== -->
+<section class="page" id="page-breath">
+  <span class="sec-label">08 试试现在</span>
+  <h2>花 10 秒，和自己呼吸一下</h2>
+  <div class="breath-box">
+    <div id="breathCircle" class="breath-circle">准备</div>
+    <div class="breath-tip">跟随圆的节奏：放大时吸气，缩小时呼气</div>
+    <button id="breathBtn" class="breath-btn">开始呼吸</button>
+  </div>
+  <div class="pager"><button class="next-btn" data-next>最后一页 →</button></div>
+</section>
+
+<!-- ===== 第 10 页：结尾 ===== -->
+<section class="page" id="page-ending">
+  <span class="sec-label">09 写在最后</span>
+  <div class="ending">
+    <h3>如果情绪持续难以平复</h3>
+    <p>可以联系学校心理咨询中心，或拨打全国心理援助热线，专业人员愿意倾听。</p>
+    <div class="hotline">全国心理援助热线：12356</div>
+  </div>
+  <div class="source">
+    <p><strong>数据来源</strong></p>
+    <p>1. 中国青年报社社会调查中心联合问卷网，2026-10-29，样本 1334 名青年。</p>
+    <p>2. 中国青年报社社会调查中心，2023 年，样本 2001 名受访者。</p>
+    <p>3. 中青校媒，2023 年，样本 2591 名大学生。</p>
+    <p>4. 中国科学院心理研究所《中国国民心理健康发展报告（2023–2024）》，总样本逾 17 万。</p>
+    <p>5. 江苏共青团，2025 年，受访青年学生区域样本。</p>
+    <p><strong>口径说明</strong>：问卷数据为自愿线上抽样，反映受访群体倾向，不等同于全国人口普查；调研中的相关关系不等于因果关系；抑郁风险检出为量表结果，不等于临床确诊。</p>
+    <p><strong>背景音乐</strong>：“Day for Night”（专辑 Midnight Bloom）by Matthew C. Wright，CC BY 4.0，来源 freemusicarchive.org。</p>
+  </div>
+</section>
+
+<script>
+/* ============ 分页逻辑 ============ */
+const pages = Array.from(document.querySelectorAll('.page'));
+let current = 0;
+const prevBtn = document.getElementById('prevBtn');
+const indicator = document.getElementById('pageIndicator');
+
+function goTo(idx){
+  current = Math.max(0, Math.min(pages.length-1, idx));
+  pages.forEach((p,i)=>p.classList.toggle('active', i===current));
+  prevBtn.disabled = current===0;
+  indicator.textContent = `${current+1} / ${pages.length}`;
+  window.scrollTo(0,0);
+  setTimeout(()=>{ resizeCharts(); }, 60);
+}
+document.querySelectorAll('[data-next]').forEach(btn=>{
+  btn.addEventListener('click', ()=>goTo(current+1));
+});
+prevBtn.addEventListener('click', ()=>goTo(current-1));
+
+/* ============ 图表 ============ */
+const PURPLE='#7A6B99', PURPLE_L='#B8A9D6', PURPLE_D='#4B3F66', MINT='#9DB8A5', WARN='#A98FA6';
+const baseTextStyle = {fontFamily:'"Noto Sans SC","PingFang SC",sans-serif',color:'#3A3348'};
+const chartInstances = {};
+let chartsInited = false;
+
+function makeBar(id, data, opts={}){
+  const el=document.getElementById(id); if(!el) return;
+  const chart=echarts.init(el);
+  const sorted=[...data].sort((a,b)=>a.value-b.value);
+  chart.setOption({
+    textStyle:baseTextStyle,
+    grid:{left:8,right:38,top:10,bottom:10,containLabel:true},
+    tooltip:{trigger:'axis',axisPointer:{type:'shadow'},formatter:p=>`${p[0].name}：${p[0].value}%`},
+    xAxis:{type:'value',splitLine:{lineStyle:{color:'#EEEAF3'}},axisLabel:{color:'#6E6582',fontSize:11}},
+    yAxis:{type:'category',data:sorted.map(d=>d.name),axisLine:{show:false},axisTick:{show:false},axisLabel:{color:'#3A3348',fontSize:12}},
+    series:[{
+      type:'bar',barWidth:opts.barWidth||14,
+      data:sorted.map(d=>({value:d.value,itemStyle:{borderRadius:[0,10,10,0],color:new echarts.graphic.LinearGradient(0,0,1,0,[{offset:0,color:opts.lowColor||PURPLE_L},{offset:1,color:opts.highColor||PURPLE}])}})),
+      label:{show:true,position:'right',color:PURPLE_D,fontSize:11,formatter:'{c}%'}
+    }]
+  });
+  chartInstances[id]=chart;
+}
+
+function initAllCharts(){
+  if(chartsInited) return;
+  chartsInited=true;
+  makeBar('chartWay',[
+    {name:'文旅出行',value:55.5},{name:'运动健身',value:50.7},{name:'实物消费',value:40.3},
+    {name:'社交陪伴',value:35.0},{name:'手作文创',value:33.6},{name:'线上舒压',value:28.8},
+    {name:'文体演艺',value:28.1},{name:'独处冥想放空',value:25.3},{name:'阅读',value:24.8}
+  ],{highColor:PURPLE,lowColor:PURPLE_L});
+  makeBar('chartTalk1',[
+    {name:'向好友倾诉',value:52.8},{name:'恋人/配偶',value:39.3},{name:'独自消化',value:30.7},{name:'同学/同事',value:28.7}
+  ],{highColor:PURPLE,lowColor:PURPLE_L,barWidth:12});
+  makeBar('chartTalk2',[
+    {name:'朋友/同学',value:61.33},{name:'父母',value:15.48},{name:'伴侣',value:11.23},
+    {name:'网友',value:4.48},{name:'心理医生',value:1.58},{name:'老师/辅导员',value:1.51}
+  ],{highColor:PURPLE_D,lowColor:PURPLE_L,barWidth:12});
+  makeBar('chartTalk3',[
+    {name:'自我疏导',value:81.36},{name:'找朋友倾诉',value:75.12},{name:'找家长倾诉',value:51.56}
+  ],{highColor:MINT,lowColor:'#C6D6CB',barWidth:12});
+  makeBar('chartReason',[
+    {name:'解压效果好',value:56.2},{name:'时间灵活简单',value:51.6},{name:'安全健康',value:45.8},
+    {name:'价格合理',value:44.2},{name:'符合审美',value:38.1},{name:'充实自我',value:32.1},
+    {name:'形式新颖',value:22.1},{name:'适合结伴',value:11.8}
+  ],{highColor:PURPLE,lowColor:PURPLE_L});
+
+  const v=echarts.init(document.getElementById('chartVideo'));
+  v.setOption({
+    textStyle:baseTextStyle,
+    grid:{left:8,right:16,top:30,bottom:10,containLabel:true},
+    tooltip:{trigger:'axis',axisPointer:{type:'shadow'},formatter:p=>`${p[0].name}：${p[0].value}%`},
+    legend:{data:['抑郁高风险比例'],top:0,textStyle:{fontSize:11,color:'#6E6582'}},
+    xAxis:{type:'category',data:['青少年','大学生','成年职业人群'],axisLine:{lineStyle:{color:'#D9D3E4'}},axisLabel:{color:'#3A3348',fontSize:12}},
+    yAxis:{type:'value',splitLine:{lineStyle:{color:'#EEEAF3'}},axisLabel:{color:'#6E6582',fontSize:11,formatter:'{value}%'}},
+    series:[{
+      name:'抑郁高风险比例',type:'bar',barWidth:34,
+      data:[{value:42.1,itemStyle:{color:WARN}},{value:29.3,itemStyle:{color:PURPLE_L}},{value:34.3,itemStyle:{color:PURPLE}}],
+      label:{show:true,position:'top',color:PURPLE_D,fontSize:12,formatter:'{c}%'},
+      itemStyle:{borderRadius:[10,10,0,0]}
+    }]
+  });
+  chartInstances['chartVideo']=v;
+}
+function resizeCharts(){
+  initAllCharts();
+  Object.values(chartInstances).forEach(c=>c.resize());
+}
+window.addEventListener('resize',()=>Object.values(chartInstances).forEach(c=>c.resize()));
+
+/* ============ 大数字动画 ============ */
+(function(){
+  const num=document.getElementById('heroNum');
+  const target=87.7,dur=1400,start=performance.now();
+  function tick(now){
+    const p=Math.min((now-start)/dur,1);
+    num.textContent=(target*p).toFixed(1);
+    if(p<1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+
+/* ============ 投票互动 ============ */
+const pollOptions=[
+  {id:'travel', emoji:'🌿', name:'文旅出行', pct:55.5, energy:82, tip:'走进自然、换个环境，能帮大脑从持续的压力源中抽离出来。'},
+  {id:'sport', emoji:'🏃', name:'运动健身', pct:50.7, energy:85, tip:'规律运动是被研究反复验证的情绪保护因素，长期坚持有助于降低抑郁风险。'},
+  {id:'buy', emoji:'🛍️', name:'逛街消费', pct:40.3, energy:55, tip:'购物能带来短期愉悦，但留意不要让消费反过来变成新的压力。'},
+  {id:'social', emoji:'💬', name:'和朋友倾诉', pct:35.0, energy:70, tip:'向同龄人开口倾诉，多数人在说完后情绪会得到一定缓解。'},
+  {id:'alone', emoji:'🌙', name:'独处发呆', pct:25.3, energy:65, tip:'允许自己安静下来、不被打扰，也是一种向内的情绪调节。'},
+  {id:'online', emoji:'📱', name:'刷短视频', pct:28.8, energy:40, tip:'线上解压很常见，但长时间刷视频与更高情绪风险相关，注意控制时长。'}
+];
+const selected = new Set();
+const pollGrid=document.getElementById('pollGrid');
+const energyFill=document.getElementById('energyFill');
+const energyTip=document.getElementById('energyTip');
+
+pollOptions.forEach(opt=>{
+  const el=document.createElement('div');
+  el.className='poll-item';
+  el.dataset.id=opt.id;
+  el.innerHTML=`<div class="emoji">${opt.emoji}</div><div class="p-name">${opt.name}</div><div class="p-pct">${opt.pct}% 受访青年选择</div>`;
+  el.addEventListener('click',()=>{
+    if(selected.has(opt.id)){selected.delete(opt.id);el.classList.remove('sel');}
+    else{selected.add(opt.id);el.classList.add('sel');}
+    updateEnergy();
+  });
+  pollGrid.appendChild(el);
+});
+
+function updateEnergy(){
+  if(selected.size===0){
+    energyFill.style.width='0%';
+    energyTip.textContent='选择上方方式后，这里会出现对应的解读。';
+    return;
+  }
+  const chosen=pollOptions.filter(o=>selected.has(o.id));
+  const avg=Math.round(chosen.reduce((s,o)=>s+o.energy,0)/chosen.length);
+  energyFill.style.width=avg+'%';
+  const best=chosen.sort((a,b)=>b.energy-a.energy)[0];
+  energyTip.textContent=`约 ${best.pct}% 的受访青年也选择了「${best.name}」。${best.tip}`;
+  renderResult();
+}
+
+/* ============ 专属卡片 ============ */
+function renderResult(){
+  const list=document.getElementById('rcList');
+  const advice=document.getElementById('rcAdvice');
+  const chosen=pollOptions.filter(o=>selected.has(o.id));
+  if(chosen.length===0){
+    list.textContent='还没有选择方式';
+    advice.textContent='回到上一页选择你常用的解压方式，再回来查看专属建议。';
+    return;
+  }
+  list.innerHTML=chosen.map(o=>`${o.emoji} ${o.name}（${o.pct}%）`).join('<br>');
+  const best=chosen.sort((a,b)=>b.energy-a.energy)[0];
+  advice.textContent=`小建议：${best.tip} 可以把「${best.name}」作为你日常情绪调节的优先选项，再搭配其他方式轮换。`;
+}
+
+/* ============ 情绪气泡：长按自动消散 ============ */
+document.querySelectorAll('.cloud').forEach(c=>{
+  let pressTimer=null;
+  const startDismiss=()=>{
+    pressTimer=setTimeout(()=>c.classList.add('dismiss'),600);
+  };
+  const cancelDismiss=()=>{ if(pressTimer){clearTimeout(pressTimer);pressTimer=null;} };
+  c.addEventListener('pointerdown',startDismiss);
+  c.addEventListener('pointerup',cancelDismiss);
+  c.addEventListener('pointerleave',cancelDismiss);
+  c.addEventListener('pointercancel',cancelDismiss);
+});
+
+/* ============ 呼吸互动 ============ */
+(function(){
+  const circle=document.getElementById('breathCircle');
+  const btn=document.getElementById('breathBtn');
+  let timer=null,on=false,phase=0;
+  const phases=[['in','吸气',4000],['out','呼气',4000]];
+  function step(){
+    const [cls,text,dur]=phases[phase%2];
+    circle.classList.remove('in','out');void circle.offsetWidth;
+    circle.classList.add(cls);circle.textContent=text;phase++;
+    timer=setTimeout(step,dur);
+  }
+  btn.addEventListener('click',()=>{
+    if(!on){on=true;btn.textContent='停止呼吸';btn.classList.add('off');step();}
+    else{on=false;btn.textContent='开始呼吸';btn.classList.remove('off');clearTimeout(timer);circle.classList.remove('in','out');circle.textContent='准备';}
+  });
+})();
+
+/* ============ 背景音乐 ============ */
+(function(){
+  const btn=document.getElementById('musicBtn');
+  const audio=document.getElementById('bgm');
+  audio.volume=0.25;
+  btn.addEventListener('click',()=>{
+    if(audio.paused){
+      audio.play();
+      btn.classList.add('music-on');
+      btn.textContent='♪ 音乐开';
+    }else{
+      audio.pause();
+      btn.classList.remove('music-on');
+      btn.textContent='♪ 音乐关';
+    }
+  });
+})();
+</script>
+</body>
+</html>
